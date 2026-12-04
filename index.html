@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fafafa">
+  <title>Uygulama İnceleme</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { color-scheme:light; --page:#fafafa; --surface:#fff; --text:#111827; --muted:#70747d; --line:#e5e7eb; --soft:#f3f4f6; --link:#2563eb; }
+    html.dark { color-scheme:dark; --page:#10151f; --surface:#192231; --text:#f5f7fb; --muted:#afbac9; --line:#354155; --soft:#242f40; --link:#8cb6ff; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--page); color:var(--text); font-family:Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+    button,input,textarea,select { font:inherit; }
+    button { cursor:pointer; white-space:nowrap; position:relative; overflow:hidden; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    button:active:not(:disabled) { transform:scale(.97); }
+    .surface { background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+    .soft { background:var(--soft); }
+    .muted { color:var(--muted); }
+    .line { border-color:var(--line); }
+    .field { width:100%; min-height:46px; border:1px solid var(--line); background:var(--surface); color:var(--text); border-radius:10px; padding:11px 13px; outline:none; }
+    .field:focus,button:focus-visible,a:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+    .field::placeholder { color:var(--muted); }
+    .navbtn { min-height:44px; padding:0 14px; border-radius:9px; font-weight:600; color:var(--muted); transition:background .22s ease,color .22s ease,transform .22s ease,box-shadow .22s ease; }
+    .navbtn:hover,.navbtn.active { background:var(--soft); color:var(--link); }
+    .navbtn.active { box-shadow:inset 0 -2px var(--link); }
+    .primary { background:#111827; color:#fff; border-radius:10px; font-weight:650; min-height:44px; padding:0 16px; transition:transform .22s ease,background .22s ease,box-shadow .22s ease; }
+    .primary:hover { background:#263348; transform:translateY(-2px); box-shadow:0 6px 16px #11182733; }
+    .blue { background:#2563eb; color:#fff; border-radius:10px; font-weight:650; min-height:44px; padding:0 16px; transition:transform .22s ease,background .22s ease,box-shadow .22s ease; }
+    .blue:hover { background:#1d4ed8; transform:translateY(-2px); box-shadow:0 6px 16px #2563eb40; }
+    .secondary { background:var(--surface); color:var(--text); border:1px solid var(--line); border-radius:10px; font-weight:600; min-height:44px; padding:0 14px; transition:transform .22s ease,background .22s ease,border-color .22s ease; }
+    .secondary:hover { background:var(--soft); border-color:var(--link); transform:translateY(-2px); }
+    .iconbtn { width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--line); background:var(--surface); color:var(--text); border-radius:10px; font-size:18px; transition:transform .22s ease,color .22s ease,border-color .22s ease; }
+    .iconbtn:hover { color:var(--link); border-color:var(--link); transform:translateY(-2px); }
+    .chip { display:inline-flex; align-items:center; min-height:29px; padding:3px 10px; border-radius:7px; font-size:12px; font-weight:700; background:var(--soft); color:var(--text); }
+    .accent { color:var(--link); }
+    .preview-frame { width:100%; height:570px; border:0; background:#fff; border-radius:0 0 11px 11px; }
+    .preview-shell { width:100%; transition:width .25s ease; }
+    .preview-shell.mobile { width:min(100%,390px); margin:auto; }
+    .record { display:flex; gap:14px; align-items:flex-start; justify-content:space-between; padding:18px 0; border-top:1px solid var(--line); transition:transform .22s ease; }
+    .record:hover { transform:translateX(3px); }
+    .record:first-child { border-top:0; }
+    .record-highlight { animation:record-glow 1.2s ease-out both; border-radius:10px; }
+    .toast { position:fixed; left:50%; bottom:22px; transform:translate(-50%,12px); z-index:70; display:flex; align-items:center; gap:10px; background:#111827; color:#fff; padding:12px 17px; border:1px solid #374151; border-radius:10px; max-width:calc(100vw - 32px); font-size:14px; line-height:1.4; opacity:0; pointer-events:none; overflow:hidden; transition:opacity .2s,transform .2s; box-shadow:0 10px 30px #0002; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    .toast::before { content:"•"; font-weight:800; color:#93c5fd; }
+    .toast.success::before { content:"✓"; color:#86efac; }
+    .toast.error::before { content:"×"; color:#fca5a5; }
+    .toast.show::after { content:""; position:absolute; left:0; bottom:0; height:3px; width:100%; background:#93c5fd; transform-origin:left; animation:toast-time 3.4s linear forwards; }
+    .toast.success::after { background:#86efac; }
+    .toast.error::after { background:#fca5a5; }
+    .dialog-backdrop { position:fixed; inset:0; background:#111827aa; z-index:60; display:flex; align-items:center; justify-content:center; padding:16px; animation:fade-in .2s ease both; }
+    .dialog { width:min(100%,480px); max-height:calc(100vh - 32px); overflow:auto; animation:appear .3s cubic-bezier(.2,.8,.2,1) both; }
+    .motion { animation:appear .35s cubic-bezier(.2,.8,.2,1) both; }
+    .motion > .grid > .surface { animation:appear .4s cubic-bezier(.2,.8,.2,1) both; }
+    .motion > .grid > .surface:nth-child(2) { animation-delay:.05s; }
+    .motion > .grid > .surface:nth-child(3) { animation-delay:.1s; }
+    .tap-effect { position:absolute; z-index:2; border-radius:50%; pointer-events:none; background:color-mix(in srgb,var(--link) 35%,transparent); animation:tap .5s ease-out forwards; }
+    @keyframes appear { from { opacity:0; transform:translateY(12px) } to { opacity:1; transform:translateY(0) } }
+    @keyframes fade-in { from { opacity:0 } to { opacity:1 } }
+    @keyframes record-glow { 0% { background:color-mix(in srgb,var(--link) 18%,var(--surface)); box-shadow:inset 0 0 0 2px var(--link); } 100% { background:transparent; box-shadow:inset 0 0 0 2px transparent; } }
+    @keyframes toast-time { to { transform:scaleX(0); } }
+    @keyframes tap { from { opacity:.8; transform:translate(-50%,-50%) scale(0) } to { opacity:0; transform:translate(-50%,-50%) scale(1) } }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; animation-delay:0ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }
+    @media (max-width:899px) { .desktop-nav { display:none!important; } }
+    @media (min-width:900px) { .mobile-menu-button,.mobile-nav { display:none!important; } }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="sticky top-0 z-40 border-b line" style="background:var(--surface)">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6 h-[72px] flex items-center gap-3">
+        <div class="flex items-center gap-3 shrink-0 min-w-0">
+          <span class="w-9 h-9 rounded-[10px] bg-[#111827] text-white inline-flex items-center justify-center font-bold text-lg shrink-0" aria-hidden="true">U</span>
+          <span class="font-bold tracking-tight text-[15px] sm:text-base whitespace-nowrap">Uygulama İnceleme</span>
+        </div>
+        <nav class="desktop-nav ml-auto flex items-center gap-1 shrink-0" aria-label="Ana menü">
+          <button class="navbtn" data-tab="ozet">Genel bakış</button>
+          <button class="navbtn" data-tab="onizleme">Önizleme</button>
+          <button class="navbtn" data-tab="envanter">Envanter</button>
+        </nav>
+        <div class="flex items-center gap-2 ml-auto min-[900px]:ml-3 shrink-0">
+          <button class="iconbtn" data-action="theme" aria-label="Temayı değiştir" title="Temayı değiştir" id="themeButton">◐</button>
+          <button class="iconbtn desktop-nav" data-action="sound" id="soundButtonDesktop" aria-label="Ses efektlerini kapat" aria-pressed="true" title="Ses efektlerini kapat">♫</button>
+          <button class="primary text-sm" data-action="upload"><span class="hidden sm:inline">HTML yükle</span><span class="sm:hidden">Yükle</span></button>
+          <button class="iconbtn mobile-menu-button" data-action="menu" aria-label="Menüyü aç" aria-expanded="false">☰</button>
+        </div>
+      </div>
+      <nav id="mobileNav" class="mobile-nav hidden border-t line px-4 py-2" aria-label="Mobil menü" style="background:var(--surface)">
+        <div class="mx-auto max-w-6xl flex flex-col">
+          <button class="navbtn text-left" data-tab="ozet">Genel bakış</button>
+          <button class="navbtn text-left" data-tab="onizleme">Önizleme</button>
+          <button class="navbtn text-left" data-tab="envanter">Envanter</button>
+          <button class="navbtn text-left" data-action="sound" id="soundButtonMobile" aria-pressed="true">Ses efektleri: Açık</button>
+        </div>
+      </nav>
+    </header>
+    <main id="main" class="mx-auto max-w-6xl px-4 sm:px-6 py-7 sm:py-10" tabindex="-1"></main>
+  </div>
+  <input id="fileInput" type="file" accept=".html,.htm,text/html" class="hidden" aria-label="HTML dosyası seç">
+  <div id="modalRoot"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = "uygulama-inceleme-v1";
+    const categories = ["Ekran", "Veri", "İşlev"];
+    const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#39;" })[character]);
+    const uid = () => (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+
+    function exampleHtml() {
+      const sampleScript = [
+        "const key = \"ornek-gorevler\";",
+        "let tasks = [{id:1,text:\"Proje dosyalarını gözden geçir\",done:false},{id:2,text:\"İlk ekranı dene\",done:true}];",
+        "try { const saved = JSON.parse(localStorage.getItem(key)); if (Array.isArray(saved)) tasks = saved; } catch (error) {}",
+        "function save() { try { localStorage.setItem(key, JSON.stringify(tasks)); } catch (error) {} }",
+        "function render() { document.getElementById(\"list\").innerHTML = tasks.length ? tasks.map(t => `<li><label><input type=\"checkbox\" data-toggle=\"${t.id}\" ${t.done ? \"checked\" : \"\"}><span style=\"${t.done ? \"text-decoration:line-through;color:#70747d\" : \"\"}\">${t.text.replace(/[&<>\\\"']/g,c=>({\"&\":\"&amp;\",\"<\":\"&lt;\",\">\":\"&gt;\",\"\\\"\":\"&quot;\",\"'\":\"&#39;\"})[c])}</span></label><button type=\"button\" data-delete=\"${t.id}\" aria-label=\"Görevi sil\">Sil</button></li>`).join(\"\") : \"<li>Henüz görev yok. Yukarıdan bir görev ekleyin.</li>\"; document.getElementById(\"count\").textContent = tasks.filter(t=>!t.done).length + \" açık görev\"; }",
+        "document.getElementById(\"taskForm\").addEventListener(\"submit\",e=>{ e.preventDefault(); const input=document.getElementById(\"taskInput\"); const text=input.value.trim(); if(!text) return; tasks.unshift({id:Date.now(),text,done:false}); input.value=\"\"; save(); render(); });",
+        "document.getElementById(\"list\").addEventListener(\"click\",e=>{ const b=e.target.closest(\"[data-delete]\"); if(!b)return; tasks=tasks.filter(t=>t.id!==Number(b.dataset.delete)); save(); render(); });",
+        "document.getElementById(\"list\").addEventListener(\"change\",e=>{ const id=Number(e.target.dataset.toggle); const task=tasks.find(t=>t.id===id); if(task){task.done=e.target.checked;save();render();} });",
+        "render();"
+      ].join("\n");
+      return `<!DOCTYPE html>
+<html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Örnek Görev Listesi</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f7f9fc;color:#111827;font:15px system-ui,sans-serif}main{max-width:600px;margin:54px auto;padding:0 20px}h1{font-size:30px;letter-spacing:-.04em;margin:0 0 8px}p{color:#595f6b;margin:0 0 25px}.card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:22px}form{display:flex;gap:9px}input[type=text]{min-width:0;flex:1;padding:12px;border:1px solid #bdc5d2;border-radius:9px;font:inherit}button{border:0;background:#2563eb;color:#fff;padding:11px 15px;border-radius:9px;cursor:pointer;font:inherit;white-space:nowrap}ul{list-style:none;padding:0;margin:20px 0 0}li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid #e5e7eb}label{display:flex;gap:10px;align-items:center;min-width:0;overflow-wrap:anywhere}input[type=checkbox]{width:19px;height:19px;accent-color:#2563eb}li button{background:#f0f3f8;color:#111827}#count{margin:18px 0 0;font-size:13px}</style></head>
+<body><main><section id="gorevler"><h1>Görev listesi</h1><p>Bu ekran, inceleme alanını denemek için hazırlanmış bir örnektir.</p><div class="card"><form id="taskForm"><input id="taskInput" type="text" placeholder="Yeni görev yazın" aria-label="Yeni görev" required><button type="submit">Ekle</button></form><ul id="list"></ul><p id="count"></p></div></section></main><scr` + `ipt>${sampleScript}</scr` + `ipt></body></html>`;
+    }
+
+    function inspectSource(source) {
+      const documentCopy = new DOMParser().parseFromString(source, "text/html");
+      const title = documentCopy.title.trim() || "Adsız uygulama";
+      const records = [];
+      const seen = new Set();
+      const add = (category, name, description) => {
+        const clean = name.replace(/\s+/g, " ").trim().slice(0, 90);
+        if (!clean || seen.has(`${category}:${clean.toLocaleLowerCase("tr")}`)) return;
+        seen.add(`${category}:${clean.toLocaleLowerCase("tr")}`);
+        records.push({ id:uid(), category, name:clean, description, automatic:true });
+      };
+      const sections = [...documentCopy.querySelectorAll("main section[id], main [role=tabpanel][id], nav a[href^='#']")].slice(0, 24);
+      sections.forEach((element) => {
+        if (element.matches("a")) {
+          const target = element.getAttribute("href");
+          if (target && target.length > 1 && documentCopy.getElementById(target.slice(1))) add("Ekran", element.textContent || target, `Sayfa içi bağlantı: ${target}`);
+        } else {
+          add("Ekran", element.querySelector("h1,h2,h3")?.textContent || element.id, `Bölüm kimliği: ${element.id}`);
+        }
+      });
+      if (!records.some((item) => item.category === "Ekran")) add("Ekran", "Ana ekran", "HTML belgesinin başlangıç görünümü.");
+      [...documentCopy.querySelectorAll("form")].slice(0, 15).forEach((form, index) => {
+        add("İşlev", form.getAttribute("aria-label") || form.id || `Form ${index + 1}`, "Belgede bulunan form; çalışması önizlemede kontrol edilmeli.");
+      });
+      [...documentCopy.querySelectorAll("button")].slice(0, 30).forEach((button) => {
+        add("İşlev", button.textContent || button.getAttribute("aria-label") || button.title || "", "Belgede bulunan düğme; çalışması önizlemede kontrol edilmeli.");
+      });
+      if (/\blocalStorage\b/.test(source)) add("Veri", "Tarayıcı kaydı", "Kaynakta localStorage kullanımı bulundu; veri yapısı otomatik olarak doğrulanamaz.");
+      if (/\bsessionStorage\b/.test(source)) add("Veri", "Oturum kaydı", "Kaynakta sessionStorage kullanımı bulundu; veri yapısı otomatik olarak doğrulanamaz.");
+      return { title, records };
+    }
+
+    function previewDocument(source) {
+      const documentCopy = new DOMParser().parseFromString(source, "text/html");
+      const policy = documentCopy.createElement("meta");
+      policy.setAttribute("http-equiv", "Content-Security-Policy");
+      policy.setAttribute("content", [
+        "default-src 'none'",
+        "script-src 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://unpkg.com",
+        "style-src 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src data: https://fonts.gstatic.com",
+        "img-src data: https://picsum.photos",
+        "connect-src 'none'",
+        "form-action 'none'",
+        "base-uri 'none'",
+        "object-src 'none'",
+        "frame-src 'none'"
+      ].join("; "));
+      documentCopy.head.prepend(policy);
+      return `<!DOCTYPE html>\n${documentCopy.documentElement.outerHTML}`;
+    }
+
+    function initialState() {
+      const source = exampleHtml();
+      const inspected = inspectSource(source);
+      return { source, title:inspected.title, records:inspected.records, sample:true, fileName:"Örnek görev listesi", theme:"light", sound:true, tab:"ozet", filter:"Tümü", viewport:"desktop", editor:false, highlightId:null };
+    }
+
+    let state = initialState();
+    let storageAvailable = true;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved && typeof saved.source === "string" && Array.isArray(saved.records)) {
+          state = {
+            ...state, ...saved,
+            tab:"ozet", editor:false, filter:"Tümü",
+            records:saved.records.filter((item) => item && categories.includes(item.category) && typeof item.name === "string")
+          };
+        }
+      }
+    } catch (error) { storageAvailable = false; }
+    if (!["light","dark"].includes(state.theme)) state.theme = "light";
+    if (typeof state.sound !== "boolean") state.sound = true;
+    if (typeof state.source !== "string") state = initialState();
+
+    const main = document.getElementById("main");
+    const modalRoot = document.getElementById("modalRoot");
+    let toastTimer;
+    let highlightTimer;
+    let audioContext;
+    function playFeedback() {
+      if (!state.sound) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        audioContext ||= new AudioContextClass();
+        if (audioContext.state === "suspended") audioContext.resume().catch(() => {});
+        const start = audioContext.currentTime;
+        [660, 880].forEach((frequency, index) => {
+          const oscillator = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          const at = start + index * 0.065;
+          oscillator.type = "sine";
+          oscillator.frequency.value = frequency;
+          gain.gain.setValueAtTime(0.0001, at);
+          gain.gain.exponentialRampToValueAtTime(0.018, at + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.13);
+          oscillator.connect(gain).connect(audioContext.destination);
+          oscillator.start(at);
+          oscillator.stop(at + 0.14);
+        });
+      } catch (error) {
+        // Ses kullanılamıyorsa görsel geri bildirim çalışmaya devam eder.
+      }
+    }
+    function toast(message, kind = "info") {
+      const element = document.getElementById("toast");
+      element.textContent = message;
+      element.className = "toast";
+      void element.offsetWidth;
+      element.classList.add(kind, "show");
+      if (kind === "success") playFeedback();
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => element.classList.remove("show"), 3400);
+    }
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          source:state.source, title:state.title, records:state.records, sample:state.sample,
+          fileName:state.fileName, theme:state.theme, sound:state.sound, viewport:state.viewport
+        }));
+        storageAvailable = true;
+      } catch (error) {
+        storageAvailable = false;
+        toast("Tarayıcıya kaydedilemedi; değişiklikler bu oturumda kullanılabilir.");
+      }
+    }
+    function badge() {
+      return `<span class="chip">${state.sample ? "Örnek uygulama · repodan değil" : "Yüklenen HTML"}</span>`;
+    }
+    function recordCard(item, compact = false) {
+      return `<div class="record ${state.highlightId === item.id ? "record-highlight" : ""}">
+        <div class="min-w-0">
+          <div class="flex flex-wrap gap-2 items-center mb-1.5"><span class="chip">${escapeHtml(item.category)}</span><h3 class="font-semibold text-[15px] break-words">${escapeHtml(item.name)}</h3></div>
+          <p class="text-sm muted leading-relaxed break-words">${escapeHtml(item.description || "Açıklama eklenmedi.")}</p>
+        </div>
+        ${compact ? "" : `<div class="flex gap-1 shrink-0">
+          <button class="iconbtn text-sm" data-action="edit" data-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)} kaydını düzenle" title="Düzenle">✎</button>
+          <button class="iconbtn text-sm" data-action="delete" data-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)} kaydını sil" title="Sil">×</button>
+        </div>`}
+      </div>`;
+    }
+    function overview() {
+      const counts = Object.fromEntries(categories.map((category) => [category, state.records.filter((item) => item.category === category).length]));
+      return `<div class="motion">
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-7">
+          <div><div class="mb-4">${badge()}</div><h1 class="text-[29px] sm:text-[38px] font-bold tracking-[-.045em] leading-tight">Uygulama genel bakışı</h1>
+          <p class="muted mt-3 text-sm sm:text-base max-w-2xl leading-relaxed">HTML dosyanızı yükleyin; ekranları ve bulunabilen arayüz öğelerini inceleyin, kendi notlarınızı ekleyin.</p></div>
+          <button class="secondary text-sm" data-tab="onizleme">Önizlemeyi aç <span aria-hidden="true">↗</span></button>
+        </div>
+        <div class="surface p-5 sm:p-6 mb-5 border-l-4" style="border-left-color:#2563eb">
+          <div class="flex flex-wrap items-center gap-2 mb-2"><span class="font-bold text-lg break-words">${escapeHtml(state.title)}</span></div>
+          <p class="text-sm muted leading-relaxed">${state.sample ? "Bu, inceleme alanını denemeniz için hazırlanmış çalışan bir örnektir. Repo dosyaları paylaşılmadığı için özgün uygulama henüz incelenmedi." : `Kaynak: ${escapeHtml(state.fileName)}. Otomatik bulunan öğeler kesin işlev doğrulaması değildir; önizlemede deneyin.`}</p>
+          ${!storageAvailable ? `<p class="mt-3 text-sm font-semibold" role="alert">Tarayıcı depolaması kullanılamıyor. Veriler sayfa açıkken bellekte tutulur.</p>` : ""}
+        </div>
+        <div class="grid grid-cols-1 min-[390px]:grid-cols-3 gap-3 mb-7">
+          ${categories.map((category) => `<div class="surface p-5"><div class="muted text-sm font-medium">${category === "Ekran" ? "Ekranlar" : category === "Veri" ? "Veri notları" : "İşlevler"}</div><div class="text-3xl font-bold tracking-tight mt-2">${counts[category]}</div></div>`).join("")}
+        </div>
+        <div class="grid lg:grid-cols-[1.2fr_.8fr] gap-5">
+          <section class="surface p-5 sm:p-6" aria-labelledby="screenTitle"><div class="flex items-center justify-between gap-3 mb-3"><h2 id="screenTitle" class="font-bold text-lg">Ekranlar</h2><button class="text-sm font-semibold accent min-h-11 whitespace-nowrap" data-tab="envanter">Tümünü gör →</button></div>
+          ${state.records.filter((item) => item.category === "Ekran").length ? state.records.filter((item) => item.category === "Ekran").slice(0, 4).map((item) => recordCard(item, true)).join("") : `<p class="muted text-sm py-5">Henüz ekran kaydı yok. Envantere bir ekran ekleyin.</p>`}</section>
+          <section class="surface p-5 sm:p-6" aria-labelledby="nextTitle"><h2 id="nextTitle" class="font-bold text-lg mb-3">İnceleme adımları</h2>
+            <ol class="space-y-4 text-sm leading-relaxed">
+              <li class="flex gap-3"><span class="chip shrink-0">01</span><span>Repodaki tek dosyalık HTML sürümünü yükleyin.</span></li>
+              <li class="flex gap-3"><span class="chip shrink-0">02</span><span>Önizlemede düğmeleri fareyle veya dokunarak deneyin.</span></li>
+              <li class="flex gap-3"><span class="chip shrink-0">03</span><span>Bulunamayan veri alanlarını ve işlevleri envantere ekleyin.</span></li>
+            </ol>
+          </section>
+        </div>
+      </div>`;
+    }
+    function preview() {
+      return `<div class="motion">
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+          <div><div class="mb-4">${badge()}</div><h1 class="text-[29px] sm:text-[38px] font-bold tracking-[-.045em]">Canlı önizleme</h1><p class="muted text-sm mt-2 max-w-2xl leading-relaxed">Yüklediğiniz HTML, ana uygulamadan ayrı bir alanda çalışır. Güvenlik için form gönderimi, açılır pencereler ve çoğu dış kaynağa erişim kapalıdır; tarayıcı depolaması da kısıtlanabilir.</p></div>
+          <div class="flex flex-wrap gap-2"><button class="secondary text-sm" data-action="download">HTML indir</button><button class="secondary text-sm" data-action="refresh">Yenile ↻</button></div>
+        </div>
+        <section class="surface overflow-hidden">
+          <div class="p-3 sm:p-4 border-b line flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0"><div class="text-sm font-semibold truncate">${escapeHtml(state.title)}</div><div class="text-xs muted truncate mt-1">${escapeHtml(state.fileName)}</div></div>
+            <div class="flex flex-wrap gap-2">
+              <button class="secondary text-sm ${state.viewport === "desktop" ? "font-bold" : ""}" data-action="viewport" data-value="desktop" aria-pressed="${state.viewport === "desktop"}">Geniş</button>
+              <button class="secondary text-sm ${state.viewport === "mobile" ? "font-bold" : ""}" data-action="viewport" data-value="mobile" aria-pressed="${state.viewport === "mobile"}">Mobil</button>
+              <button class="secondary text-sm" data-action="editor">${state.editor ? "Kaynağı kapat" : "HTML düzenle"}</button>
+            </div>
+          </div>
+          ${state.editor ? `<div class="p-4 sm:p-5 border-b line"><label for="sourceEditor" class="block text-sm font-semibold mb-2">HTML kaynağı</label>
+            <textarea id="sourceEditor" class="field font-mono text-xs leading-relaxed" style="height:260px;resize:vertical" spellcheck="false">${escapeHtml(state.source)}</textarea>
+            <div class="flex flex-wrap items-center justify-between gap-3 mt-3"><p class="text-xs muted">Değişiklikleri uyguladığınızda envanter yeniden oluşturulur.</p><button class="blue text-sm" data-action="apply">Değişiklikleri uygula</button></div></div>` : ""}
+          <div class="p-2 sm:p-5 soft"><div class="preview-shell ${state.viewport === "mobile" ? "mobile" : ""} surface overflow-hidden">
+            <iframe id="previewFrame" class="preview-frame" title="${escapeHtml(state.title)} önizlemesi" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+          </div></div>
+        </section>
+      </div>`;
+    }
+    function inventory() {
+      const visible = state.filter === "Tümü" ? state.records : state.records.filter((item) => item.category === state.filter);
+      return `<div class="motion">
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-7"><div><div class="mb-4">${badge()}</div><h1 class="text-[29px] sm:text-[38px] font-bold tracking-[-.045em]">Ekran ve işlev envanteri</h1><p class="muted text-sm mt-2 max-w-2xl leading-relaxed">HTML içinden bulunan öğeleri gözden geçirin. Veri yapıları ve gerçek çalışma durumu için kendi doğrulama notlarınızı ekleyin.</p></div><button class="primary text-sm" data-action="add">+ Kayıt ekle</button></div>
+        <div class="flex gap-2 overflow-x-auto pb-3 mb-3" role="group" aria-label="Envanter filtresi">
+          ${["Tümü",...categories].map((category) => `<button class="${state.filter === category ? "primary" : "secondary"} text-sm shrink-0" data-filter="${category}" aria-pressed="${state.filter === category}">${category === "Tümü" ? "Tümü" : category === "Veri" ? "Veri" : category === "İşlev" ? "İşlev" : "Ekran"}</button>`).join("")}
+        </div>
+        <section class="surface px-5 sm:px-6" aria-label="Envanter kayıtları">
+          <div class="py-4 flex items-center justify-between gap-2"><h2 class="font-bold">Kayıtlar</h2><span class="text-sm muted">${visible.length} kayıt</span></div>
+          ${visible.length ? visible.map((item) => recordCard(item)).join("") : `<div class="border-t line py-10 text-center"><p class="font-semibold">Bu bölümde kayıt yok</p><p class="muted text-sm mt-2">Yeni bir kayıt ekleyebilir veya başka bir filtre seçebilirsiniz.</p><button class="secondary text-sm mt-4" data-action="add">Kayıt ekle</button></div>`}
+        </section>
+      </div>`;
+    }
+    function render() {
+      document.documentElement.classList.toggle("dark", state.theme === "dark");
+      document.querySelector('meta[name="theme-color"]').content = state.theme === "dark" ? "#10151f" : "#fafafa";
+      document.getElementById("themeButton").textContent = state.theme === "dark" ? "☀" : "◐";
+      document.getElementById("themeButton").setAttribute("aria-label", state.theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç");
+      document.querySelectorAll('[data-action="sound"]').forEach((button) => {
+        button.setAttribute("aria-pressed", String(state.sound));
+        button.setAttribute("aria-label", state.sound ? "Ses efektlerini kapat" : "Ses efektlerini aç");
+        button.title = state.sound ? "Ses efektlerini kapat" : "Ses efektlerini aç";
+      });
+      document.getElementById("soundButtonDesktop").textContent = state.sound ? "♫" : "♪";
+      document.getElementById("soundButtonMobile").textContent = `Ses efektleri: ${state.sound ? "Açık" : "Kapalı"}`;
+      document.querySelectorAll("[data-tab]").forEach((button) => {
+        button.classList.toggle("active", button.dataset.tab === state.tab);
+        if (button.closest("nav")) {
+          if (button.dataset.tab === state.tab) button.setAttribute("aria-current", "page");
+          else button.removeAttribute("aria-current");
+        }
+      });
+      main.innerHTML = state.tab === "ozet" ? overview() : state.tab === "onizleme" ? preview() : inventory();
+      if (state.tab === "onizleme") {
+        const frame = document.getElementById("previewFrame");
+        frame.srcdoc = previewDocument(state.source);
+      }
+    }
+    function closeMenu() {
+      const menu = document.getElementById("mobileNav");
+      menu.classList.add("hidden");
+      document.querySelector(".mobile-menu-button").setAttribute("aria-expanded", "false");
+    }
+    function closeModal() { modalRoot.innerHTML = ""; }
+    function openRecordModal(item = null) {
+      const editing = !!item;
+      modalRoot.innerHTML = `<div class="dialog-backdrop" data-backdrop="true">
+        <div class="dialog surface p-5 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+          <div class="flex items-center justify-between gap-3 mb-5"><h2 id="dialogTitle" class="text-xl font-bold">${editing ? "Kaydı düzenle" : "Kayıt ekle"}</h2><button class="iconbtn" data-action="close-modal" aria-label="Pencereyi kapat">×</button></div>
+          <form id="recordForm">
+            <input type="hidden" name="id" value="${editing ? escapeHtml(item.id) : ""}">
+            <label for="recordCategory" class="block text-sm font-semibold mb-2">Tür</label>
+            <select id="recordCategory" name="category" class="field mb-4">${categories.map((category) => `<option value="${category}" ${item?.category === category ? "selected" : ""}>${category}</option>`).join("")}</select>
+            <label for="recordName" class="block text-sm font-semibold mb-2">Ad</label>
+            <input id="recordName" name="name" class="field mb-4" required maxlength="90" placeholder="Örn. Ayarlar ekranı" value="${editing ? escapeHtml(item.name) : ""}">
+            <label for="recordDescription" class="block text-sm font-semibold mb-2">Açıklama</label>
+            <textarea id="recordDescription" name="description" class="field mb-1" rows="4" maxlength="600" style="resize:vertical" placeholder="Ne işe yaradığını veya doğrulanması gerekenleri yazın">${editing ? escapeHtml(item.description || "") : ""}</textarea>
+            <p id="formError" class="text-sm text-red-700 dark:text-red-300 min-h-6" role="alert"></p>
+            <div class="flex justify-end gap-2 mt-4"><button type="button" class="secondary text-sm" data-action="close-modal">Vazgeç</button><button type="submit" class="blue text-sm">${editing ? "Kaydet" : "Ekle"}</button></div>
+          </form>
+        </div></div>`;
+      document.getElementById("recordName").focus();
+    }
+    function setSource(source, fileName, sample = false) {
+      if (!/<(?:!doctype\s+html|html|head|body|main|section|div)\b/i.test(source)) {
+        toast("Bu dosyada HTML yapısı bulunamadı. Bir HTML dosyası seçin.");
+        return false;
+      }
+      const inspected = inspectSource(source);
+      state.source = source;
+      state.title = inspected.title;
+      state.records = inspected.records;
+      state.fileName = fileName;
+      state.sample = sample;
+      state.tab = "onizleme";
+      state.editor = false;
+      state.filter = "Tümü";
+      state.highlightId = null;
+      save();
+      render();
+      toast("HTML yüklendi. Önizlemede etkileşimleri deneyebilirsiniz.", "success");
+      return true;
+    }
+
+    document.addEventListener("pointerdown", (event) => {
+      const button = event.target.closest("button");
+      if (!button || button.disabled || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const bounds = button.getBoundingClientRect();
+      const size = Math.max(bounds.width, bounds.height) * 2;
+      const effect = document.createElement("span");
+      effect.className = "tap-effect";
+      effect.setAttribute("aria-hidden", "true");
+      effect.style.width = `${size}px`;
+      effect.style.height = `${size}px`;
+      effect.style.left = `${event.clientX - bounds.left}px`;
+      effect.style.top = `${event.clientY - bounds.top}px`;
+      button.appendChild(effect);
+      effect.addEventListener("animationend", () => effect.remove(), { once:true });
+    });
+
+    document.addEventListener("click", (event) => {
+      const tabButton = event.target.closest("[data-tab]");
+      if (tabButton) {
+        state.tab = tabButton.dataset.tab;
+        closeMenu();
+        render();
+        window.scrollTo({ top:0, behavior:"smooth" });
+        return;
+      }
+      const filterButton = event.target.closest("[data-filter]");
+      if (filterButton) { state.filter = filterButton.dataset.filter; render(); return; }
+      if (event.target.dataset.backdrop) { closeModal(); return; }
+      const button = event.target.closest("[data-action]");
+      if (!button) return;
+      const action = button.dataset.action;
+      if (action === "menu") {
+        const menu = document.getElementById("mobileNav");
+        menu.classList.toggle("hidden");
+        button.setAttribute("aria-expanded", String(!menu.classList.contains("hidden")));
+      } else if (action === "theme") {
+        state.theme = state.theme === "light" ? "dark" : "light";
+        save(); render();
+      } else if (action === "sound") {
+        state.sound = !state.sound;
+        save(); render();
+        toast(state.sound ? "Ses efektleri açıldı." : "Ses efektleri kapatıldı.", state.sound ? "success" : "info");
+      } else if (action === "upload") {
+        document.getElementById("fileInput").click();
+      } else if (action === "add") {
+        openRecordModal();
+      } else if (action === "edit") {
+        const item = state.records.find((entry) => entry.id === button.dataset.id);
+        if (item) openRecordModal(item);
+      } else if (action === "delete") {
+        const item = state.records.find((entry) => entry.id === button.dataset.id);
+        if (item && confirm(`"${item.name}" kaydı silinsin mi?`)) {
+          state.records = state.records.filter((entry) => entry.id !== item.id);
+          save(); render(); toast("Kayıt silindi.", "success");
+        }
+      } else if (action === "close-modal") {
+        closeModal();
+      } else if (action === "viewport") {
+        state.viewport = button.dataset.value;
+        save(); render();
+      } else if (action === "editor") {
+        state.editor = !state.editor;
+        render();
+        if (state.editor) document.getElementById("sourceEditor").focus();
+      } else if (action === "apply") {
+        const source = document.getElementById("sourceEditor").value;
+        if (!source.trim()) { toast("HTML kaynağı boş olamaz."); return; }
+        setSource(source, state.sample ? "Düzenlenen örnek.html" : state.fileName, false);
+      } else if (action === "refresh") {
+        const frame = document.getElementById("previewFrame");
+        if (frame) { frame.srcdoc = previewDocument(state.source); toast("Önizleme yenilendi.", "success"); }
+      } else if (action === "download") {
+        const blob = new Blob([state.source], { type:"text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = (state.fileName || "uygulama.html").replace(/[/\\:*?"<>|]/g, "-").replace(/\.htm$/i, ".html").replace(/\.html$/i, "") + ".html";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast("HTML dosyası için indirme başlatıldı.", "success");
+      }
+    });
+
+    document.addEventListener("submit", (event) => {
+      if (event.target.id !== "recordForm") return;
+      event.preventDefault();
+      const form = event.target;
+      const data = new FormData(form);
+      const name = String(data.get("name") || "").trim();
+      const description = String(data.get("description") || "").trim();
+      const category = String(data.get("category") || "");
+      const error = document.getElementById("formError");
+      if (name.length < 2) { error.textContent = "Ad en az 2 karakter olmalı."; return; }
+      if (!categories.includes(category)) { error.textContent = "Geçerli bir tür seçin."; return; }
+      const id = String(data.get("id") || "");
+      const existing = state.records.find((item) => item.id === id);
+      const savedItem = existing || { id:uid(), category, name, description, automatic:false };
+      if (existing) Object.assign(existing, { category, name, description, automatic:false });
+      else state.records.unshift(savedItem);
+      state.highlightId = savedItem.id;
+      clearTimeout(highlightTimer);
+      highlightTimer = setTimeout(() => { state.highlightId = null; }, 1250);
+      save(); closeModal(); render(); toast(existing ? "Kayıt güncellendi." : "Kayıt eklendi.", "success");
+    });
+
+    document.getElementById("fileInput").addEventListener("change", async (event) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (!/\.html?$/i.test(file.name)) { toast("Yalnızca .html veya .htm dosyası seçin."); event.target.value = ""; return; }
+      if (file.size > 2 * 1024 * 1024) { toast("Dosya 2 MB sınırını aşıyor."); event.target.value = ""; return; }
+      toast("Dosya yükleniyor…");
+      try {
+        const source = await file.text();
+        setSource(source, file.name);
+      } catch (error) { toast("Dosya okunamadı. Yeniden deneyin."); }
+      event.target.value = "";
+    });
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape") { closeModal(); closeMenu(); } });
+    render();
+  </script>
+</body>
+</html>
