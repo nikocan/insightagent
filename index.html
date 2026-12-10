@@ -11,25 +11,29 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: "class" };</script>
   <style>
-    :root { color-scheme:light; --page:#ffffff; --surface:#fff; --text:#111827; --muted:#5b616c; --line:#e5e7eb; --soft:#f4f5f7; --link:#2563eb; }
-    html.dark { color-scheme:dark; --page:#10151f; --surface:#192231; --text:#f5f7fb; --muted:#afbac9; --line:#354155; --soft:#242f40; --link:#8cb6ff; }
+    :root { color-scheme:light; --page:#ffffff; --surface:#fff; --text:#111827; --muted:#5b616c; --line:#e5e7eb; --soft:#f4f5f7; --link:#2563eb; --sel:#e8efff; --sel-text:#1e3a8a; --ring:#2563eb; --r-card:12px; --r-ctrl:10px; }
+    html.dark { color-scheme:dark; --page:#10151f; --surface:#192231; --text:#f5f7fb; --muted:#afbac9; --line:#354155; --soft:#242f40; --link:#8cb6ff; --sel:#28406a; --sel-text:#f5f7fb; --ring:#8cb6ff; }
     * { box-sizing:border-box; }
     html,body { max-width:100%; overflow-x:clip; }
     body { margin:0; background:var(--page); color:var(--text); font-family:Inter,system-ui,sans-serif; font-size:16px; -webkit-font-smoothing:antialiased; }
     button,input,textarea,select { font:inherit; }
     button { cursor:pointer; white-space:nowrap; }
     button:disabled { opacity:.5; cursor:not-allowed; }
-    .surface { background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+    .surface { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-card); }
     .soft { background:var(--soft); }
     .muted { color:var(--muted); }
     .line { border-color:var(--line); }
-    .field { width:100%; min-height:46px; border:1px solid var(--line); background:var(--surface); color:var(--text); border-radius:10px; padding:11px 13px; outline:none; }
-    .field:focus,button:focus-visible,a:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+    .field { width:100%; min-height:46px; border:1px solid var(--line); background:var(--surface); color:var(--text); border-radius:var(--r-ctrl); padding:11px 13px; outline:none; }
+    .field:focus,button:focus-visible,a:focus-visible { outline:2px solid var(--ring); outline-offset:2px; }
     .field::placeholder { color:var(--muted); }
-    .navbtn { min-height:44px; padding:0 14px; border-radius:9px; font-weight:600; color:var(--muted); transition:background .18s,color .18s; }
-    .navbtn:hover,.navbtn.active { background:var(--soft); color:var(--text); }
-    .primary { background:#111827; color:#fff; border-radius:10px; font-weight:650; min-height:44px; padding:0 16px; transition:transform .18s,background .18s; }
-    .primary:hover { background:#263348; transform:translateY(-1px); }
+    .navbtn { min-height:44px; padding:0 14px; border:1px solid transparent; border-radius:var(--r-ctrl); font-weight:600; color:var(--muted); background:transparent; transition:background .18s,color .18s; }
+    .navbtn:hover { background:var(--soft); color:var(--text); }
+    .navbtn.active,.navbtn.active:hover { background:var(--sel); color:var(--sel-text); }
+    .primary { background:#111827; color:#fff; border:1px solid transparent; border-radius:var(--r-ctrl); font-weight:650; min-height:44px; padding:0 16px; transition:background .18s,color .18s; }
+    .primary:hover { background:#263348; }
+    .toggle { background:var(--surface); color:var(--text); border:1px solid var(--line); border-radius:var(--r-ctrl); font-weight:600; min-height:44px; padding:0 14px; transition:background .18s,color .18s; }
+    .toggle:hover { background:var(--soft); }
+    .toggle.is-selected,.toggle.is-selected:hover { background:var(--sel); color:var(--sel-text); }
     html.dark .primary { background:#e8edf5; color:#111827; }
     html.dark .primary:hover { background:#ffffff; }
     .upload-icon { display:none; font-size:18px; line-height:1; }
@@ -51,14 +55,15 @@
       .preview-frame { height:min(570px,72vh); }
       .dialog .flex.justify-end { flex-wrap:wrap; }
     }
-    .blue { background:#2563eb; color:#fff; border-radius:10px; font-weight:650; min-height:44px; padding:0 16px; }
+    .blue { background:#2563eb; color:#fff; border:1px solid transparent; border-radius:var(--r-ctrl); font-weight:650; min-height:44px; padding:0 16px; transition:background .18s; }
     .blue:hover { background:#1d4ed8; }
-    .secondary { background:var(--surface); color:var(--text); border:1px solid var(--line); border-radius:10px; font-weight:600; min-height:44px; padding:0 14px; }
+    .secondary { background:var(--surface); color:var(--text); border:1px solid var(--line); border-radius:var(--r-ctrl); font-weight:600; min-height:44px; padding:0 14px; transition:background .18s; }
     .secondary:hover { background:var(--soft); }
-    .iconbtn { width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--line); background:var(--surface); color:var(--text); border-radius:10px; font-size:18px; }
-    .chip { display:inline-flex; align-items:center; min-height:29px; padding:3px 10px; border-radius:7px; font-size:12px; font-weight:700; background:var(--soft); color:var(--text); }
+    .iconbtn { width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--line); background:var(--surface); color:var(--text); border-radius:var(--r-ctrl); font-size:18px; transition:background .18s; }
+    .iconbtn:hover { background:var(--soft); }
+    .chip { display:inline-flex; align-items:center; min-height:29px; padding:3px 10px; border-radius:8px; font-size:12px; font-weight:700; background:var(--soft); color:var(--text); }
     .accent { color:var(--link); }
-    .preview-frame { width:100%; height:570px; border:0; background:#fff; border-radius:0 0 11px 11px; }
+    .preview-frame { width:100%; height:570px; border:0; background:#fff; border-radius:0 0 calc(var(--r-card) - 1px) calc(var(--r-card) - 1px); }
     .preview-shell { width:100%; transition:width .25s ease; }
     .preview-shell.mobile { width:min(100%,390px); margin:auto; }
     .record { display:flex; gap:14px; align-items:flex-start; justify-content:space-between; padding:18px 0; border-top:1px solid var(--line); }
@@ -266,8 +271,8 @@
           <div class="p-3 sm:p-4 border-b line flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0"><div class="text-sm font-semibold truncate">${escapeHtml(state.title)}</div><div class="text-xs muted truncate mt-1">${escapeHtml(state.fileName)}</div></div>
             <div class="flex flex-wrap gap-2">
-              <button class="secondary text-sm ${state.viewport === "desktop" ? "font-bold" : ""}" data-action="viewport" data-value="desktop" aria-pressed="${state.viewport === "desktop"}">Geniş</button>
-              <button class="secondary text-sm ${state.viewport === "mobile" ? "font-bold" : ""}" data-action="viewport" data-value="mobile" aria-pressed="${state.viewport === "mobile"}">Mobil</button>
+              <button class="toggle text-sm ${state.viewport === "desktop" ? "is-selected" : ""}" data-action="viewport" data-value="desktop" aria-pressed="${state.viewport === "desktop"}">Geniş</button>
+              <button class="toggle text-sm ${state.viewport === "mobile" ? "is-selected" : ""}" data-action="viewport" data-value="mobile" aria-pressed="${state.viewport === "mobile"}">Mobil</button>
               <button class="secondary text-sm" data-action="editor">${state.editor ? "Kaynağı kapat" : "HTML düzenle"}</button>
             </div>
           </div>
@@ -285,7 +290,7 @@
       return `<div class="motion">
         <div class="flex flex-wrap items-start justify-between gap-4 mb-7"><div><div class="mb-4">${badge()}</div><h1 class="text-[29px] sm:text-[38px] font-bold tracking-[-.045em]">Ekran ve işlev envanteri</h1><p class="muted text-sm mt-2 max-w-2xl leading-relaxed">HTML içinden bulunan öğeleri gözden geçirin. Veri yapıları ve gerçek çalışma durumu için kendi doğrulama notlarınızı ekleyin.</p></div><button class="primary text-sm" data-action="add">+ Kayıt ekle</button></div>
         <div class="flex flex-wrap gap-2 pb-3 mb-3" role="group" aria-label="Envanter filtresi">
-          ${["Tümü",...categories].map((category) => `<button class="${state.filter === category ? "primary" : "secondary"} text-sm shrink-0" data-filter="${category}" aria-pressed="${state.filter === category}">${category === "Tümü" ? "Tümü" : category === "Veri" ? "Veri" : category === "İşlev" ? "İşlev" : "Ekran"}</button>`).join("")}
+          ${["Tümü",...categories].map((category) => `<button class="toggle ${state.filter === category ? "is-selected" : ""} text-sm shrink-0" data-filter="${category}" aria-pressed="${state.filter === category}">${category}</button>`).join("")}
         </div>
         <section class="surface px-5 sm:px-6" aria-label="Envanter kayıtları">
           <div class="py-4 flex items-center justify-between gap-2"><h2 class="font-bold">Kayıtlar</h2><span class="text-sm muted">${visible.length} kayıt</span></div>
