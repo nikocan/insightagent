@@ -72,6 +72,14 @@
     .toast.show { opacity:1; transform:translate(-50%,0); }
     .dialog-backdrop { position:fixed; inset:0; background:#111827aa; z-index:60; display:flex; align-items:center; justify-content:center; padding:16px; }
     .dialog { width:min(100%,480px); max-height:calc(100vh - 32px); overflow:auto; }
+    .skel { background:var(--soft); border-radius:8px; position:relative; overflow:hidden; }
+    .skel::after { content:""; position:absolute; inset:0; transform:translateX(-100%); background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent); animation:shimmer 1.3s ease-in-out infinite; }
+    html.dark .skel::after { background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent); }
+    @keyframes shimmer { to { transform:translateX(100%); } }
+    .preview-skeleton { position:absolute; inset:0; z-index:1; background:var(--surface); padding:24px; display:flex; flex-direction:column; gap:14px; transition:opacity .2s; }
+    .preview-skeleton.is-hidden { opacity:0; pointer-events:none; }
+    .empty-icon { width:48px; height:48px; margin:0 auto; color:var(--muted); }
+    @media (prefers-reduced-motion:reduce) { .skel::after { display:none; } }
     .motion { animation:appear .25s ease both; }
     @keyframes appear { from { opacity:0; transform:translateY(7px) } to { opacity:1; transform:translateY(0) } }
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }
@@ -194,6 +202,7 @@
     } catch (error) { storageAvailable = false; }
     if (!["light","dark"].includes(state.theme)) state.theme = "light";
     if (typeof state.source !== "string") state = initialState();
+    state.loading = false;
 
     const main = document.getElementById("main");
     const modalRoot = document.getElementById("modalRoot");
@@ -216,6 +225,22 @@
         storageAvailable = false;
         toast("Tarayıcıya kaydedilemedi; değişiklikler bu oturumda kullanılabilir.");
       }
+    }
+    function emptyState(title, text, actions) {
+      return `<div class="py-10 px-2 text-center">
+        <svg class="empty-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="8" y="10" width="32" height="28" rx="5"/><path d="M8 19h32M16 27h10M16 32h16"/></svg>
+        <p class="font-semibold mt-4">${title}</p>
+        <p class="muted text-sm mt-2 max-w-md mx-auto leading-relaxed">${text}</p>
+        <div class="flex flex-wrap justify-center gap-2 mt-5">${actions}</div>
+      </div>`;
+    }
+    function loadingView() {
+      return `<div role="status" aria-live="polite" aria-busy="true">
+        <div class="mb-7" aria-hidden="true"><div class="skel h-7 w-40 mb-4"></div><div class="skel h-10 w-3/4 max-w-md mb-3"></div><div class="skel h-4 w-full max-w-xl"></div></div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-7" aria-hidden="true">${[1,2,3].map(() => `<div class="surface p-5"><div class="skel h-4 w-24 mb-3"></div><div class="skel h-8 w-12"></div></div>`).join("")}</div>
+        <div class="surface px-5 sm:px-6" aria-hidden="true">${[1,2,3,4].map((n) => `<div class="py-5 ${n > 1 ? "border-t line" : ""}"><div class="flex gap-2 mb-3"><div class="skel h-6 w-16"></div><div class="skel h-6 w-40 max-w-[55%]"></div></div><div class="skel h-4 w-full max-w-lg"></div></div>`).join("")}</div>
+        <p class="muted text-sm mt-4 text-center">Dosya inceleniyor; ekranlar ve işlevler listeleniyor…</p>
+      </div>`;
     }
     function badge() {
       return `<span class="chip">${state.sample ? "Örnek uygulama · repodan değil" : "Yüklenen HTML"}</span>`;
@@ -245,12 +270,13 @@
           <p class="text-sm muted leading-relaxed">${state.sample ? "Bu, inceleme alanını denemeniz için hazırlanmış çalışan bir örnektir. Repo dosyaları paylaşılmadığı için özgün uygulama henüz incelenmedi." : `Kaynak: ${escapeHtml(state.fileName)}. Otomatik bulunan öğeler kesin işlev doğrulaması değildir; önizlemede deneyin.`}</p>
           ${!storageAvailable ? `<p class="mt-3 text-sm font-semibold" role="alert">Tarayıcı depolaması kullanılamıyor. Veriler sayfa açıkken bellekte tutulur.</p>` : ""}
         </div>
+        ${state.records.length ? "" : `<div class="surface mb-5">${emptyState("Envanter henüz boş", "Başlamak için üstteki “HTML yükle” düğmesiyle bir dosya seçin; ekranlar, formlar ve düğmeler otomatik listelenir. Dilerseniz “Kayıt ekle” ile kendi notunuzu da girebilirsiniz.", `<button class="primary text-sm" data-action="upload">HTML yükle</button><button class="secondary text-sm" data-action="add">Kayıt ekle</button>`)}</div>`}
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-7">
           ${categories.map((category) => `<div class="surface p-5"><div class="muted text-sm font-medium">${category === "Ekran" ? "Ekranlar" : category === "Veri" ? "Veri notları" : "İşlevler"}</div><div class="text-3xl font-bold tracking-tight mt-2">${counts[category]}</div></div>`).join("")}
         </div>
         <div class="grid lg:grid-cols-[1.2fr_.8fr] gap-5">
           <section class="surface p-5 sm:p-6" aria-labelledby="screenTitle"><div class="flex items-center justify-between gap-3 mb-3"><h2 id="screenTitle" class="font-bold text-lg">Ekranlar</h2><button class="text-sm font-semibold accent min-h-11 whitespace-nowrap" data-tab="envanter">Tümünü gör →</button></div>
-          ${state.records.filter((item) => item.category === "Ekran").length ? state.records.filter((item) => item.category === "Ekran").slice(0, 4).map((item) => recordCard(item, true)).join("") : `<p class="muted text-sm py-5">Henüz ekran kaydı yok. Envantere bir ekran ekleyin.</p>`}</section>
+          ${state.records.filter((item) => item.category === "Ekran").length ? state.records.filter((item) => item.category === "Ekran").slice(0, 4).map((item) => recordCard(item, true)).join("") : emptyState("Henüz ekran kaydı yok", "Bir HTML dosyası yüklediğinizde bölümler burada görünür. Ekranı elle eklemek için aşağıdaki düğmeyi kullanın.", `<button class="secondary text-sm" data-action="add" data-category="Ekran">+ Ekran ekle</button>`)}</section>
           <section class="surface p-5 sm:p-6" aria-labelledby="nextTitle"><h2 id="nextTitle" class="font-bold text-lg mb-3">İnceleme adımları</h2>
             <ol class="space-y-4 text-sm leading-relaxed">
               <li class="flex gap-3"><span class="chip shrink-0">01</span><span>Repodaki tek dosyalık HTML sürümünü yükleyin.</span></li>
@@ -279,7 +305,15 @@
           ${state.editor ? `<div class="p-4 sm:p-5 border-b line"><label for="sourceEditor" class="block text-sm font-semibold mb-2">HTML kaynağı</label>
             <textarea id="sourceEditor" class="field font-mono text-xs leading-relaxed" style="height:260px;resize:vertical" spellcheck="false">${escapeHtml(state.source)}</textarea>
             <div class="flex flex-wrap items-center justify-between gap-3 mt-3"><p class="text-xs muted">Değişiklikleri uyguladığınızda envanter yeniden oluşturulur.</p><button class="blue text-sm" data-action="apply">Değişiklikleri uygula</button></div></div>` : ""}
-          <div class="p-2 sm:p-5 soft"><div class="preview-shell ${state.viewport === "mobile" ? "mobile" : ""} surface overflow-hidden">
+          <div class="p-2 sm:p-5 soft"><div class="preview-shell ${state.viewport === "mobile" ? "mobile" : ""} surface overflow-hidden relative">
+            <div id="previewSkeleton" class="preview-skeleton" role="status" aria-live="polite">
+              <span class="sr-only">Önizleme yükleniyor…</span>
+              <div class="skel h-8 w-1/2" aria-hidden="true"></div>
+              <div class="skel h-4 w-3/4" aria-hidden="true"></div>
+              <div class="skel h-40 w-full" aria-hidden="true"></div>
+              <div class="skel h-4 w-2/3" aria-hidden="true"></div>
+              <div class="skel h-4 w-1/2" aria-hidden="true"></div>
+            </div>
             <iframe id="previewFrame" class="preview-frame" title="${escapeHtml(state.title)} önizlemesi" sandbox="allow-scripts allow-forms allow-modals" referrerpolicy="no-referrer"></iframe>
           </div></div>
         </section>
@@ -294,7 +328,9 @@
         </div>
         <section class="surface px-5 sm:px-6" aria-label="Envanter kayıtları">
           <div class="py-4 flex items-center justify-between gap-2"><h2 class="font-bold">Kayıtlar</h2><span class="text-sm muted">${visible.length} kayıt</span></div>
-          ${visible.length ? visible.map((item) => recordCard(item)).join("") : `<div class="border-t line py-10 text-center"><p class="font-semibold">Bu bölümde kayıt yok</p><p class="muted text-sm mt-2">Yeni bir kayıt ekleyebilir veya başka bir filtre seçebilirsiniz.</p><button class="secondary text-sm mt-4" data-action="add">Kayıt ekle</button></div>`}
+          ${visible.length ? visible.map((item) => recordCard(item)).join("") : `<div class="border-t line">${state.records.length
+            ? emptyState(`“${escapeHtml(state.filter)}” türünde kayıt yok`, "Başka bir filtre seçerek diğer kayıtları görebilir ya da bu türde yeni bir kayıt ekleyebilirsiniz.", `<button class="secondary text-sm" data-filter="Tümü">Tümünü göster</button><button class="primary text-sm" data-action="add" data-category="${escapeHtml(state.filter)}">+ ${escapeHtml(state.filter)} ekle</button>`)
+            : emptyState("Envanter henüz boş", "Üstteki “HTML yükle” düğmesiyle bir dosya seçin; ekranlar, formlar ve düğmeler otomatik olarak burada listelenir. Ya da “Kayıt ekle” ile kendi notunuzu girin.", `<button class="primary text-sm" data-action="upload">HTML yükle</button><button class="secondary text-sm" data-action="add">Kayıt ekle</button>`)}</div>`}
         </section>
       </div>`;
     }
@@ -313,11 +349,19 @@
           else button.removeAttribute("aria-current");
         }
       });
-      main.innerHTML = state.tab === "ozet" ? overview() : state.tab === "onizleme" ? preview() : inventory();
-      if (state.tab === "onizleme") {
-        const frame = document.getElementById("previewFrame");
-        frame.srcdoc = state.source;
-      }
+      main.innerHTML = state.loading ? loadingView() : state.tab === "ozet" ? overview() : state.tab === "onizleme" ? preview() : inventory();
+      if (!state.loading && state.tab === "onizleme") loadPreview();
+    }
+    function loadPreview() {
+      const frame = document.getElementById("previewFrame");
+      const skeleton = document.getElementById("previewSkeleton");
+      if (!frame) return false;
+      const hide = () => { if (skeleton) skeleton.classList.add("is-hidden"); };
+      if (skeleton) skeleton.classList.remove("is-hidden");
+      frame.addEventListener("load", hide, { once:true });
+      setTimeout(hide, 5000);
+      frame.srcdoc = state.source;
+      return true;
     }
     function closeMenu() {
       const menu = document.getElementById("mobileNav");
@@ -331,7 +375,7 @@
       if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
       lastFocus = null;
     }
-    function openRecordModal(item = null) {
+    function openRecordModal(item = null, presetCategory = null) {
       const editing = !!item;
       lastFocus = document.activeElement;
       modalRoot.innerHTML = `<div class="dialog-backdrop" data-backdrop="true">
@@ -340,7 +384,7 @@
           <form id="recordForm">
             <input type="hidden" name="id" value="${editing ? escapeHtml(item.id) : ""}">
             <label for="recordCategory" class="block text-sm font-semibold mb-2">Tür</label>
-            <select id="recordCategory" name="category" class="field mb-4">${categories.map((category) => `<option value="${category}" ${item?.category === category ? "selected" : ""}>${category}</option>`).join("")}</select>
+            <select id="recordCategory" name="category" class="field mb-4">${categories.map((category) => `<option value="${category}" ${(item?.category || presetCategory) === category ? "selected" : ""}>${category}</option>`).join("")}</select>
             <label for="recordName" class="block text-sm font-semibold mb-2">Ad</label>
             <input id="recordName" name="name" class="field mb-4" required maxlength="90" placeholder="Örn. Ayarlar ekranı" value="${editing ? escapeHtml(item.name) : ""}">
             <label for="recordDescription" class="block text-sm font-semibold mb-2">Açıklama</label>
@@ -394,9 +438,11 @@
         state.theme = state.theme === "light" ? "dark" : "light";
         save(); render();
       } else if (action === "upload") {
+        if (state.loading) { toast("Dosya hâlâ inceleniyor, lütfen bekleyin."); return; }
         document.getElementById("fileInput").click();
       } else if (action === "add") {
-        openRecordModal();
+        const preset = categories.includes(button.dataset.category) ? button.dataset.category : null;
+        openRecordModal(null, preset);
       } else if (action === "edit") {
         const item = state.records.find((entry) => entry.id === button.dataset.id);
         if (item) openRecordModal(item);
@@ -420,8 +466,7 @@
         if (!source.trim()) { toast("HTML kaynağı boş olamaz."); return; }
         setSource(source, state.sample ? "Düzenlenen örnek.html" : state.fileName, false);
       } else if (action === "refresh") {
-        const frame = document.getElementById("previewFrame");
-        if (frame) { frame.srcdoc = state.source; toast("Önizleme yenilendi."); }
+        if (loadPreview()) toast("Önizleme yenilendi.");
       } else if (action === "download") {
         const blob = new Blob([state.source], { type:"text/html;charset=utf-8" });
         const url = URL.createObjectURL(blob);
@@ -460,10 +505,18 @@
       if (!/\.html?$/i.test(file.name)) { toast("Yalnızca .html veya .htm dosyası seçin."); event.target.value = ""; return; }
       if (file.size > 2 * 1024 * 1024) { toast("Dosya 2 MB sınırını aşıyor."); event.target.value = ""; return; }
       toast("Dosya yükleniyor…");
+      closeMenu();
+      state.loading = true;
+      render();
       try {
-        const source = await file.text();
-        setSource(source, file.name);
-      } catch (error) { toast("Dosya okunamadı. Yeniden deneyin."); }
+        const [source] = await Promise.all([file.text(), new Promise((resolve) => setTimeout(resolve, 350))]);
+        state.loading = false;
+        if (!setSource(source, file.name)) render();
+      } catch (error) {
+        state.loading = false;
+        render();
+        toast("Dosya okunamadı. Yeniden deneyin.");
+      }
       event.target.value = "";
     });
     document.addEventListener("keydown", (event) => { if (event.key === "Escape") { closeModal(); closeMenu(); } });
