@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: "class" };</script>
   <style>
     :root { color-scheme:light; --page:#fafafa; --surface:#fff; --text:#111827; --muted:#70747d; --line:#e5e7eb; --soft:#f3f4f6; --link:#2563eb; }
     html.dark { color-scheme:dark; --page:#10151f; --surface:#192231; --text:#f5f7fb; --muted:#afbac9; --line:#354155; --soft:#242f40; --link:#8cb6ff; }
@@ -28,6 +29,14 @@
     .navbtn:hover,.navbtn.active { background:var(--soft); color:var(--text); }
     .primary { background:#111827; color:#fff; border-radius:10px; font-weight:650; min-height:44px; padding:0 16px; transition:transform .18s,background .18s; }
     .primary:hover { background:#263348; transform:translateY(-1px); }
+    html.dark .primary { background:#e8edf5; color:#111827; }
+    html.dark .primary:hover { background:#ffffff; }
+    .upload-icon { display:none; font-size:18px; line-height:1; }
+    @media (max-width:429px) {
+      .upload-btn { width:44px; padding:0; display:inline-flex; align-items:center; justify-content:center; }
+      .upload-text { display:none; }
+      .upload-icon { display:inline; }
+    }
     .blue { background:#2563eb; color:#fff; border-radius:10px; font-weight:650; min-height:44px; padding:0 16px; }
     .blue:hover { background:#1d4ed8; }
     .secondary { background:var(--surface); color:var(--text); border:1px solid var(--line); border-radius:10px; font-weight:600; min-height:44px; padding:0 14px; }
@@ -66,7 +75,7 @@
         </nav>
         <div class="flex items-center gap-2 ml-auto min-[900px]:ml-3 shrink-0">
           <button class="iconbtn" data-action="theme" aria-label="Temayı değiştir" title="Temayı değiştir" id="themeButton">◐</button>
-          <button class="primary text-sm" data-action="upload">HTML yükle</button>
+          <button class="primary upload-btn text-sm" data-action="upload" aria-label="HTML yükle" title="HTML yükle"><span class="upload-icon" aria-hidden="true">⤒</span><span class="upload-text">HTML yükle</span></button>
           <button class="iconbtn mobile-menu-button" data-action="menu" aria-label="Menüyü aç" aria-expanded="false">☰</button>
         </div>
       </div>
@@ -156,7 +165,9 @@
           state = {
             ...state, ...saved,
             tab:"ozet", editor:false, filter:"Tümü",
-            records:saved.records.filter((item) => item && categories.includes(item.category) && typeof item.name === "string")
+            records:saved.records
+              .filter((item) => item && categories.includes(item.category) && typeof item.name === "string")
+              .map((item) => ({ ...item, id:(typeof item.id === "string" && item.id) ? item.id : uid(), description:typeof item.description === "string" ? item.description : "" }))
           };
         }
       }
@@ -209,7 +220,7 @@
           <p class="muted mt-3 text-sm sm:text-base max-w-2xl leading-relaxed">HTML dosyanızı yükleyin; ekranları ve bulunabilen arayüz öğelerini inceleyin, kendi notlarınızı ekleyin.</p></div>
           <button class="secondary text-sm" data-tab="onizleme">Önizlemeyi aç <span aria-hidden="true">↗</span></button>
         </div>
-        <div class="surface p-5 sm:p-6 mb-5 border-l-4" style="border-left-color:#2563eb">
+        <div class="surface p-5 sm:p-6 mb-5">
           <div class="flex flex-wrap items-center gap-2 mb-2"><span class="font-bold text-lg break-words">${escapeHtml(state.title)}</span></div>
           <p class="text-sm muted leading-relaxed">${state.sample ? "Bu, inceleme alanını denemeniz için hazırlanmış çalışan bir örnektir. Repo dosyaları paylaşılmadığı için özgün uygulama henüz incelenmedi." : `Kaynak: ${escapeHtml(state.fileName)}. Otomatik bulunan öğeler kesin işlev doğrulaması değildir; önizlemede deneyin.`}</p>
           ${!storageAvailable ? `<p class="mt-3 text-sm font-semibold" role="alert">Tarayıcı depolaması kullanılamıyor. Veriler sayfa açıkken bellekte tutulur.</p>` : ""}
@@ -269,7 +280,8 @@
     }
     function render() {
       document.documentElement.classList.toggle("dark", state.theme === "dark");
-      document.querySelector('meta[name="theme-color"]').content = state.theme === "dark" ? "#10151f" : "#fafafa";
+      const themeMeta = document.querySelector("meta[name=theme-color]");
+      if (themeMeta) themeMeta.content = state.theme === "dark" ? "#10151f" : "#fafafa";
       document.getElementById("themeButton").textContent = state.theme === "dark" ? "☀" : "◐";
       document.getElementById("themeButton").setAttribute("aria-label", state.theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç");
       document.querySelectorAll("[data-tab]").forEach((button) => {
@@ -290,9 +302,16 @@
       menu.classList.add("hidden");
       document.querySelector(".mobile-menu-button").setAttribute("aria-expanded", "false");
     }
-    function closeModal() { modalRoot.innerHTML = ""; }
+    let lastFocus = null;
+    function closeModal() {
+      if (!modalRoot.innerHTML) return;
+      modalRoot.innerHTML = "";
+      if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+      lastFocus = null;
+    }
     function openRecordModal(item = null) {
       const editing = !!item;
+      lastFocus = document.activeElement;
       modalRoot.innerHTML = `<div class="dialog-backdrop" data-backdrop="true">
         <div class="dialog surface p-5 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
           <div class="flex items-center justify-between gap-3 mb-5"><h2 id="dialogTitle" class="text-xl font-bold">${editing ? "Kaydı düzenle" : "Kayıt ekle"}</h2><button class="iconbtn" data-action="close-modal" aria-label="Pencereyi kapat">×</button></div>
