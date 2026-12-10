@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fafafa">
+  <meta name="theme-color" content="#ffffff">
   <title>Uygulama İnceleme</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,10 +11,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: "class" };</script>
   <style>
-    :root { color-scheme:light; --page:#fafafa; --surface:#fff; --text:#111827; --muted:#70747d; --line:#e5e7eb; --soft:#f3f4f6; --link:#2563eb; }
+    :root { color-scheme:light; --page:#ffffff; --surface:#fff; --text:#111827; --muted:#5b616c; --line:#e5e7eb; --soft:#f4f5f7; --link:#2563eb; }
     html.dark { color-scheme:dark; --page:#10151f; --surface:#192231; --text:#f5f7fb; --muted:#afbac9; --line:#354155; --soft:#242f40; --link:#8cb6ff; }
     * { box-sizing:border-box; }
-    body { margin:0; background:var(--page); color:var(--text); font-family:Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+    html,body { max-width:100%; overflow-x:clip; }
+    body { margin:0; background:var(--page); color:var(--text); font-family:Inter,system-ui,sans-serif; font-size:16px; -webkit-font-smoothing:antialiased; }
     button,input,textarea,select { font:inherit; }
     button { cursor:pointer; white-space:nowrap; }
     button:disabled { opacity:.5; cursor:not-allowed; }
@@ -36,6 +37,19 @@
       .upload-btn { width:44px; padding:0; display:inline-flex; align-items:center; justify-content:center; }
       .upload-text { display:none; }
       .upload-icon { display:inline; }
+    }
+    .mobile-theme { display:none; }
+    @media (max-width:429px) {
+      .theme-desktop { display:none!important; }
+      .mobile-theme { display:block; }
+    }
+    @media (max-width:639px) {
+      .text-sm,.text-xs,.text-\[15px\],.chip,.toast,.field { font-size:16px!important; line-height:1.5!important; }
+      .chip { min-height:32px; white-space:normal; }
+      .record { flex-direction:column; gap:12px; }
+      .record > .min-w-0 { width:100%; }
+      .preview-frame { height:min(570px,72vh); }
+      .dialog .flex.justify-end { flex-wrap:wrap; }
     }
     .blue { background:#2563eb; color:#fff; border-radius:10px; font-weight:650; min-height:44px; padding:0 16px; }
     .blue:hover { background:#1d4ed8; }
@@ -64,9 +78,9 @@
   <div id="app">
     <header class="sticky top-0 z-40 border-b line" style="background:var(--surface)">
       <div class="mx-auto max-w-6xl px-4 sm:px-6 h-[72px] flex items-center gap-3">
-        <div class="flex items-center gap-3 shrink-0 min-w-0">
+        <div class="flex items-center gap-3 min-w-0">
           <span class="w-9 h-9 rounded-[10px] bg-[#111827] text-white inline-flex items-center justify-center font-bold text-lg shrink-0" aria-hidden="true">U</span>
-          <span class="font-bold tracking-tight text-[15px] sm:text-base whitespace-nowrap">Uygulama İnceleme</span>
+          <span class="font-bold tracking-tight text-base whitespace-nowrap truncate min-w-0">Uygulama İnceleme</span>
         </div>
         <nav class="desktop-nav ml-auto flex items-center gap-1 shrink-0" aria-label="Ana menü">
           <button class="navbtn" data-tab="ozet">Genel bakış</button>
@@ -74,7 +88,7 @@
           <button class="navbtn" data-tab="envanter">Envanter</button>
         </nav>
         <div class="flex items-center gap-2 ml-auto min-[900px]:ml-3 shrink-0">
-          <button class="iconbtn" data-action="theme" aria-label="Temayı değiştir" title="Temayı değiştir" id="themeButton">◐</button>
+          <button class="iconbtn theme-desktop" data-action="theme" aria-label="Temayı değiştir" title="Temayı değiştir" id="themeButton">◐</button>
           <button class="primary upload-btn text-sm" data-action="upload" aria-label="HTML yükle" title="HTML yükle"><span class="upload-icon" aria-hidden="true">⤒</span><span class="upload-text">HTML yükle</span></button>
           <button class="iconbtn mobile-menu-button" data-action="menu" aria-label="Menüyü aç" aria-expanded="false">☰</button>
         </div>
@@ -84,6 +98,7 @@
           <button class="navbtn text-left" data-tab="ozet">Genel bakış</button>
           <button class="navbtn text-left" data-tab="onizleme">Önizleme</button>
           <button class="navbtn text-left" data-tab="envanter">Envanter</button>
+          <button class="navbtn text-left mobile-theme" data-action="theme" id="themeButtonMobile">Koyu temaya geç</button>
         </div>
       </nav>
     </header>
@@ -225,7 +240,7 @@
           <p class="text-sm muted leading-relaxed">${state.sample ? "Bu, inceleme alanını denemeniz için hazırlanmış çalışan bir örnektir. Repo dosyaları paylaşılmadığı için özgün uygulama henüz incelenmedi." : `Kaynak: ${escapeHtml(state.fileName)}. Otomatik bulunan öğeler kesin işlev doğrulaması değildir; önizlemede deneyin.`}</p>
           ${!storageAvailable ? `<p class="mt-3 text-sm font-semibold" role="alert">Tarayıcı depolaması kullanılamıyor. Veriler sayfa açıkken bellekte tutulur.</p>` : ""}
         </div>
-        <div class="grid grid-cols-1 min-[390px]:grid-cols-3 gap-3 mb-7">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-7">
           ${categories.map((category) => `<div class="surface p-5"><div class="muted text-sm font-medium">${category === "Ekran" ? "Ekranlar" : category === "Veri" ? "Veri notları" : "İşlevler"}</div><div class="text-3xl font-bold tracking-tight mt-2">${counts[category]}</div></div>`).join("")}
         </div>
         <div class="grid lg:grid-cols-[1.2fr_.8fr] gap-5">
@@ -269,7 +284,7 @@
       const visible = state.filter === "Tümü" ? state.records : state.records.filter((item) => item.category === state.filter);
       return `<div class="motion">
         <div class="flex flex-wrap items-start justify-between gap-4 mb-7"><div><div class="mb-4">${badge()}</div><h1 class="text-[29px] sm:text-[38px] font-bold tracking-[-.045em]">Ekran ve işlev envanteri</h1><p class="muted text-sm mt-2 max-w-2xl leading-relaxed">HTML içinden bulunan öğeleri gözden geçirin. Veri yapıları ve gerçek çalışma durumu için kendi doğrulama notlarınızı ekleyin.</p></div><button class="primary text-sm" data-action="add">+ Kayıt ekle</button></div>
-        <div class="flex gap-2 overflow-x-auto pb-3 mb-3" role="group" aria-label="Envanter filtresi">
+        <div class="flex flex-wrap gap-2 pb-3 mb-3" role="group" aria-label="Envanter filtresi">
           ${["Tümü",...categories].map((category) => `<button class="${state.filter === category ? "primary" : "secondary"} text-sm shrink-0" data-filter="${category}" aria-pressed="${state.filter === category}">${category === "Tümü" ? "Tümü" : category === "Veri" ? "Veri" : category === "İşlev" ? "İşlev" : "Ekran"}</button>`).join("")}
         </div>
         <section class="surface px-5 sm:px-6" aria-label="Envanter kayıtları">
@@ -281,9 +296,11 @@
     function render() {
       document.documentElement.classList.toggle("dark", state.theme === "dark");
       const themeMeta = document.querySelector("meta[name=theme-color]");
-      if (themeMeta) themeMeta.content = state.theme === "dark" ? "#10151f" : "#fafafa";
+      if (themeMeta) themeMeta.content = state.theme === "dark" ? "#10151f" : "#ffffff";
       document.getElementById("themeButton").textContent = state.theme === "dark" ? "☀" : "◐";
       document.getElementById("themeButton").setAttribute("aria-label", state.theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç");
+      const mobileTheme = document.getElementById("themeButtonMobile");
+      if (mobileTheme) mobileTheme.textContent = state.theme === "dark" ? "☀ Açık temaya geç" : "◐ Koyu temaya geç";
       document.querySelectorAll("[data-tab]").forEach((button) => {
         button.classList.toggle("active", button.dataset.tab === state.tab);
         if (button.closest("nav")) {
